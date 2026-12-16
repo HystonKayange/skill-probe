@@ -1,11 +1,12 @@
 # Real probes against the real runtime. Unit tests pin the parsers to captured output, but only a
 # live run notices when Claude Code changes a flag, its stream-json shape, or what it reports at
-# session start. Costs real tokens (~15-20 probes), so it runs weekly and on demand — never per PR.
+# session start. Costs real tokens (~15-20 probes), so it runs on demand only — never per PR, and
+# no longer on a weekly cron: GitHub disables scheduled workflows after 60 days of repo inactivity,
+# and a weekly spend against an idle repo buys nothing. Run it from the Actions tab before a
+# release, or after Claude Code ships a version worth re-pinning the parsers against.
 # Needs the ANTHROPIC_API_KEY repository secret; without it the job is skipped with a warning.
 name: live-smoke
 on:
-  schedule:
-    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
