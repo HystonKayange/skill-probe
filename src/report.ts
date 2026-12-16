@@ -69,8 +69,13 @@ export function renderTable(a: AuditResult, opts: RenderOpts = {}): string {
     if (c.notLoaded) out.push(`        ⛔ the runtime never loaded "${c.expected}" — it cannot fire (check its SKILL.md)`);
     if (c.theft.length) out.push(theftLine(c));
     if (c.expected !== null && c.stats.preempted > 0 && c.verdict !== "pass") {
+      // Don't advise a turn budget the run already used: at --max-turns 2 the old text read
+      // "try --max-turns 2". Past 1 turn, preemption is a finding, not a probe-depth artifact.
+      const turns = a.manifest?.environment?.maxTurns ?? 1;
       out.push(`        ⓘ ${c.stats.preempted}/${c.stats.n} probes called another tool first and loaded no skill — ` +
-        `activation may be under-counted (try --max-turns 2)`);
+        (turns > 1
+          ? `activation may still be under-counted at --max-turns ${turns}`
+          : `activation may be under-counted (try --max-turns 2)`));
     }
     if (c.verdict === "inconclusive") {
       out.push(`        ↳ not statistically decided at k=${r.k} — certifying ≥${pct(a.threshold)} needs ` +
