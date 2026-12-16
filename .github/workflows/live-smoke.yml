@@ -4,7 +4,10 @@
 # no longer on a weekly cron: GitHub disables scheduled workflows after 60 days of repo inactivity,
 # and a weekly spend against an idle repo buys nothing. Run it from the Actions tab before a
 # release, or after Claude Code ships a version worth re-pinning the parsers against.
-# Needs the ANTHROPIC_API_KEY repository secret; without it the job is skipped with a warning.
+#
+# Needs the ANTHROPIC_API_KEY repository secret. Without it the job FAILS rather than skipping:
+# a smoke test that reports success when it never ran is worse than no smoke test, because the
+# green check gets trusted. Set it with `gh secret set ANTHROPIC_API_KEY`.
 name: live-smoke
 on:
   workflow_dispatch:
@@ -18,27 +21,24 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
-      - name: Skip without an API key
+      - name: Require an API key
         if: env.ANTHROPIC_API_KEY == ''
-        run: echo "::warning::ANTHROPIC_API_KEY secret is not set — live smoke skipped"
+        run: |
+          echo "::error::ANTHROPIC_API_KEY secret is not set — live smoke cannot run"
+          exit 1
       - uses: actions/checkout@v4
-        if: env.ANTHROPIC_API_KEY != ''
       - uses: actions/setup-node@v4
-        if: env.ANTHROPIC_API_KEY != ''
         with:
           node-version: "22"
           check-latest: true
       - name: Install deps + the latest Claude Code
-        if: env.ANTHROPIC_API_KEY != ''
         run: |
           npm ci
           npm install -g @anthropic-ai/claude-code
           claude --version
       - name: doctor — auth, every library skill loads, built-ins detected
-        if: env.ANTHROPIC_API_KEY != ''
         run: node src/cli.ts doctor --config examples/audit.config.json
       - name: audit — probes run, nothing reads as an infra error, environment captured
-        if: env.ANTHROPIC_API_KEY != ''
         run: |
           set +e
           node src/cli.ts --config examples/audit.config.json --k 3 --max-cost 1 --json > audit.json
