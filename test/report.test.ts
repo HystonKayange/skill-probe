@@ -50,3 +50,30 @@ test("renderMarkdown CI label reflects the actual confidence, not hardcoded 95%"
   assert.match(renderMarkdown(a99), /Reliability \(99% CI\)/);
   assert.doesNotMatch(renderMarkdown(a99), /95% CI/);
 });
+
+const preempted: AuditResult = {
+  ...audit,
+  cases: [{
+    prompt: "update the changelog", expected: "changelog-updater",
+    stats: { hits: 0, n: 5, errors: 0, dist: { None: 5 }, totalCost: 0.1, preempted: 5 },
+    reliability: { pHat: 0, ciLow: 0, ciHigh: 0.43, k: 5, conf: 0.95 },
+    theft: [], decision: "below", verdict: "fail",
+  }],
+};
+
+test("the preemption hint suggests --max-turns 2 only when the run used one turn", () => {
+  const one = renderTable({
+    ...preempted,
+    manifest: { ...preempted.manifest, environment: { userConfig: false, maxTurns: 1 } },
+  });
+  assert.match(one, /try --max-turns 2/);
+});
+
+test("the preemption hint does not advise a turn budget the run already used", () => {
+  const two = renderTable({
+    ...preempted,
+    manifest: { ...preempted.manifest, environment: { userConfig: false, maxTurns: 2 } },
+  });
+  assert.doesNotMatch(two, /try --max-turns 2/);
+  assert.match(two, /may still be under-counted at --max-turns 2/);
+});
