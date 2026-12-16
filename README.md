@@ -16,6 +16,11 @@ which skill *actually* fires (by real activation, not keyword matching) when you
 
 Complements static linters like `skill-audit` (security/quality) — this is **behavioral**.
 
+> **Finding:** [a vague skill description doesn't get rejected — it loses the race to
+> tool-use](docs/findings/vague-descriptions-lose-to-tool-use.md). Measured here: well-described
+> skills fired on turn 1 in 40/40 probes, while a vague one missed 9 times and **every miss was
+> preempted** — the model started working by hand and never loaded a skill at all.
+
 > **How it works / requirements.** skill-probe is a **terminal CLI**, *not* an in-agent slash
 > command. It drives your local runtime CLI under the hood, so you need that runtime installed and
 > authenticated: **`claude`** (logged in) for `runtime: claude-code`, or **`opencode`** for
