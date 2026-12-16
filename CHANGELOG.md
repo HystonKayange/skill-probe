@@ -1,9 +1,46 @@
 # Changelog
 
-## Unreleased
+## 0.10.1 — 2026-12-16
+
+### Fixed — reports that hid what they measured
+
+- **The preemption hint no longer advises a turn budget the run already used.** It read
+  "activation may be under-counted (try `--max-turns 2`)" whenever any miss was preempted —
+  including on runs that *were* `--max-turns 2`. It now reads the budget off the run manifest and,
+  past one turn, says activation may still be under-counted at that budget. Preemption that
+  survives a deeper probe is a finding about the description, not an artifact of probe depth.
+- **`--markdown` now reports preemption**, which only the table report showed. Since markdown
+  output exists to be pasted into a PR or README, the format most likely to be read by someone
+  else was the one missing the signal that explains a miss.
+- **Markdown notes stack instead of hiding each other.** The notes column was an if/else chain, so
+  a stolen case silently lost its "need k≥N to certify" note. A case can be stolen from, preempted
+  and undecided at once; all of it now shows.
+
+### Changed — the bundled example can now fail
+
+- `examples/sample-skills/` adds **`changelog-updater`**, whose description is deliberately vague
+  ("repository housekeeping and release chores"). Measured: one case FAIL at 0% [0%, 43%], one
+  INCONCLUSIVE at 60% [31%, 83%], every miss preempted by tool-use, holding at `--max-turns 2`.
+  The two well-described skills fire on turn 1 in 40/40 probes. Previously every bundled case
+  passed at 100%, which demonstrated that the harness runs but never that it detects a problem.
+- `examples/fix.config.json` targets `changelog-updater` instead of a skill already at ceiling, so
+  `fix` has real lift to prove and `diagnose` a real routing-miss-vs-description case.
+- New `examples/overlapping-skills/` + `theft.config.json`: two skills that collide head on, the
+  first fixture for `--fail-on-theft`. In `sample-skills/` no library skill can steal from another,
+  so all observed theft came from runtime built-ins.
+- New `examples/README.md` documents what each fixture is for, and why a baseline does not transfer
+  across different co-loaded skill sets.
+
+### Internal
 
 - Releases publish from GitHub Actions with npm trusted publishing (OIDC, provenance attestation,
   no stored npm token) when a `vX.Y.Z` tag is pushed.
+- `live-smoke` runs on demand only — the weekly cron is gone — and **fails when
+  `ANTHROPIC_API_KEY` is absent** instead of reporting success without probing. Every scheduled run
+  from 2026-10-26 to 2026-12-15 had skipped every real step behind a guard that exited 0.
+- `live-smoke` archives `audit.json` with `upload-artifact`; previously each run's data was
+  discarded, which also made a CI-comparable baseline impossible.
+- `actions/checkout` and `actions/setup-node` bumped v4 → v7 (they targeted Node 20).
 
 ## 0.10.0 — 2026-10-21
 
