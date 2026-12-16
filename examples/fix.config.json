@@ -4,6 +4,6 @@
   "k": 4,
   "threshold": 0.7,
   "cases": [
-    { "prompt": "write a git commit message for my staged changes", "expected": "commit-writer" }
+    { "prompt": "update the changelog for this release", "expected": "changelog-updater" }
   ]
 }

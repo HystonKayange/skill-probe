@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 jobs:
-  smoke:
+  harness-smoke:
     runs-on: ubuntu-latest
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -38,7 +38,10 @@ jobs:
           claude --version
       - name: doctor — auth, every library skill loads, built-ins detected
         run: node src/cli.ts doctor --config examples/audit.config.json
-      - name: audit — probes run, nothing reads as an infra error, environment captured
+      # NOT a skill-quality gate: at k=3 no case can clear the 95% interval, so every verdict is
+      # inconclusive by design. This asserts infra invariants only — probes ran, nothing errored,
+      # the environment was captured, every library skill loaded.
+      - name: audit — probes run, no infra error, environment captured
         run: |
           set +e
           node src/cli.ts --config examples/audit.config.json --k 3 --max-cost 1 --json > audit.json
@@ -53,3 +56,11 @@ jobs:
             if (r.cases.some((c) => c.notLoaded)) { console.error("a library skill was not loaded"); process.exit(1); }
             console.log("live smoke ok:", JSON.stringify(env));
           '
+      - name: archive the audit result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: audit-${{ github.run_id }}
+          path: audit.json
+          if-no-files-found: warn
+          retention-days: 90
