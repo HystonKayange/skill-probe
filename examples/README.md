@@ -11,13 +11,32 @@ Used by `audit.config.json` and `fix.config.json`.
 | --- | --- | --- |
 | `commit-writer` | explicit: names the trigger words a user would actually type | activates reliably |
 | `pr-describer` | explicit, same style | activates reliably |
-| `changelog-updater` | vague on purpose — "repository housekeeping and release chores" names no trigger at all | **should fail to activate** |
+| `changelog-updater` | vague on purpose — "repository housekeeping and release chores" names no trigger at all | **misses**: one case FAIL at 0%, one INCONCLUSIVE at 60% |
 
 `changelog-updater` is the point of this library. Two skills that both pass prove only
 that the harness runs; a suite where nothing can fail cannot tell you the detector
 works. The vague description is the *before* picture that real libraries actually ship,
 and it gives `fix` something with lift to prove and `diagnose` a genuine
 routing-miss-vs-description case to classify.
+
+Measured on claude-code 2.1.348 / claude-opus-5-5, k=10, 21 built-ins co-loaded:
+
+```
+PASS          commit-writer   100% [72%, 100%]  k=10   (both cases)
+PASS          pr-describer    100% [72%, 100%]  k=10   (both cases)
+INCONCLUSIVE  changelog-updater  60% [31%, 83%]  k=10  changelog-updater×6, None×4
+FAIL          changelog-updater   0% [0%, 43%]   k=5   None×5
+PASS          (none) control   100% [72%, 100%]  k=10
+```
+
+Every `changelog-updater` miss was *preempted* — the model called some other tool and
+loaded no skill. That is the failure mode a vague description actually produces: it loses
+the race to tool-use rather than being rejected outright. It is not an artifact of the
+one-turn probe budget — re-probing both cases at `--max-turns 2` returns the same counts,
+while the two well-described skills fire on turn 1 in 40/40 probes.
+
+The split verdict is deliberate to keep: one clean FAIL and one INCONCLUSIVE means the
+example demonstrates all three outcomes, including the one people misread as a pass.
 
 ```bash
 node src/cli.ts --config examples/audit.config.json              # mixed pass + fail
