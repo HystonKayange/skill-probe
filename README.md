@@ -123,6 +123,10 @@ skill-probe --config my.config.json --k 10 --threshold 0.7 --json
 skill-probe --config examples/audit.config.json
 ```
 
+The bundled library ships two well-described skills **and one deliberately vague one**, so the
+example output shows a real pass *and* a real fail — a suite where nothing can fail tells you
+nothing about whether the detector works. See [`examples/README.md`](examples/README.md).
+
 Config (`skill-probe.config.json`):
 ```json
 {
@@ -403,7 +407,7 @@ Rewrite a skill's trigger description and **prove the lift is real** before keep
 
 ```bash
 ANTHROPIC_API_KEY=sk-ant-... \
-  skill-probe fix --config examples/fix.config.json --skill commit-writer
+  skill-probe fix --config examples/fix.config.json --skill changelog-updater
 ```
 
 It (1) LLM-rewrites the description, told the sibling skills so it won't steal their triggers;

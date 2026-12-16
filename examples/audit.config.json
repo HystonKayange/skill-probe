@@ -9,6 +9,8 @@
     { "prompt": "commit my changes with a clear message", "expected": "commit-writer" },
     { "prompt": "write a pull request description summarizing my commits", "expected": "pr-describer" },
     { "prompt": "draft a PR description for this branch", "expected": "pr-describer" },
+    { "prompt": "update the changelog for this release", "expected": "changelog-updater" },
+    { "prompt": "add a changelog entry for the fix I just made", "expected": "changelog-updater" },
     { "prompt": "what is the capital of France?", "expected": null }
   ]
 }
