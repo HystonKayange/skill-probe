@@ -38,6 +38,13 @@ function environmentLine(m: RunManifest | undefined): string | null {
   return `  ${bits.join(" · ")}`;
 }
 
+/** Misses that came from the model calling another tool instead of loading a skill. Reported only
+ * where it changes the reading: a passing case needs no caveat, and a decoy has nothing to miss. */
+function preemptionCount(c: CaseResult): number {
+  if (c.expected === null || c.verdict === "pass") return 0;
+  return c.stats.preempted ?? 0;
+}
+
 function theftLine(c: CaseResult): string {
   const counts = c.theft.map((s) => `${s} ${c.stats.dist[s]}/${c.stats.n}`).join(", ");
   return `        ⚠ trigger-theft by: ${counts}` +
@@ -68,11 +75,12 @@ export function renderTable(a: AuditResult, opts: RenderOpts = {}): string {
     out.push(`        outcomes: ${dist}`);
     if (c.notLoaded) out.push(`        ⛔ the runtime never loaded "${c.expected}" — it cannot fire (check its SKILL.md)`);
     if (c.theft.length) out.push(theftLine(c));
-    if (c.expected !== null && c.stats.preempted > 0 && c.verdict !== "pass") {
+    const pre = preemptionCount(c);
+    if (pre > 0) {
       // Don't advise a turn budget the run already used: at --max-turns 2 the old text read
       // "try --max-turns 2". Past 1 turn, preemption is a finding, not a probe-depth artifact.
       const turns = a.manifest?.environment?.maxTurns ?? 1;
-      out.push(`        ⓘ ${c.stats.preempted}/${c.stats.n} probes called another tool first and loaded no skill — ` +
+      out.push(`        ⓘ ${pre}/${c.stats.n} probes called another tool first and loaded no skill — ` +
         (turns > 1
           ? `activation may still be under-counted at --max-turns ${turns}`
           : `activation may be under-counted (try --max-turns 2)`));
@@ -92,6 +100,7 @@ export function renderTable(a: AuditResult, opts: RenderOpts = {}): string {
 /** Markdown table — paste into a PR or README. */
 export function renderMarkdown(a: AuditResult, opts: RenderOpts = {}): string {
   const showCost = opts.showCost ?? true;
+  const turns = a.manifest?.environment?.maxTurns ?? 1;
   const mark: Record<Verdict, string> = {
     pass: "✅ pass", fail: "❌ fail", inconclusive: "⚠️ inconclusive", error: "⛔ error",
   };
@@ -109,9 +118,21 @@ export function renderMarkdown(a: AuditResult, opts: RenderOpts = {}): string {
     const expect = c.expected ?? "(decoy)";
     let notes = "";
     if (c.verdict === "error") notes = `infra error: ${c.stats.lastError ?? "untrustworthy"}`;
-    else if (c.notLoaded) notes = `⛔ runtime never loaded \`${c.expected}\``;
-    else if (c.theft.length) notes = `⚠ trigger-theft by ${c.theft.map((s) => `${s} ${c.stats.dist[s]}/${c.stats.n}`).join(", ")}`;
-    else if (c.verdict === "inconclusive") notes = `need k≥${kToCertify(a.threshold, r.conf)} to certify`;
+    else {
+      // Not an either/or: a case can be stolen from AND preempted AND undecided, and a pasted
+      // report that shows only the first of those hides why the number is what it is.
+      const parts: string[] = [];
+      if (c.notLoaded) parts.push(`⛔ runtime never loaded \`${c.expected}\``);
+      if (c.theft.length) parts.push(`⚠ trigger-theft by ${c.theft.map((s) => `${s} ${c.stats.dist[s]}/${c.stats.n}`).join(", ")}`);
+      const pre = preemptionCount(c);
+      if (pre > 0) {
+        parts.push(turns > 1
+          ? `ⓘ ${pre}/${c.stats.n} preempted by tool-use at --max-turns ${turns}`
+          : `ⓘ ${pre}/${c.stats.n} preempted by tool-use (try --max-turns 2)`);
+      }
+      if (c.verdict === "inconclusive") parts.push(`need k≥${kToCertify(a.threshold, r.conf)} to certify`);
+      notes = parts.join("<br>");
+    }
     const rel = c.verdict === "error" ? "—" : `${pct(r.pHat)} [${pct(r.ciLow)}, ${pct(r.ciHigh)}]`;
     out.push(`| ${mark[c.verdict]} | \`${expect}\` | ${rel} | ${r.k} | ${notes} |`);
   }
